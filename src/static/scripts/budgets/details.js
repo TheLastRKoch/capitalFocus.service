@@ -289,8 +289,29 @@ class BudgetDetailsManager extends BaseManager {
             Array.from(this.#elements.accordion?.querySelectorAll('.collapse.show') || []).map(el => el.id)
         );
 
-        const sectionsHtml = sections.map((sec, index) => this.#createSectionHtml(sec, index, openCollapseIds)).join('');
-        if (this.#elements.accordion) this.#elements.accordion.innerHTML = sectionsHtml;
+        const nonZero = [];
+        const fullyUtilized = [];
+        for (const section of sections) {
+            if (Number(section.remaining ?? 0) === 0) {
+                fullyUtilized.push(section);
+            } else {
+                nonZero.push(section);
+            }
+        }
+        nonZero.sort((a, b) => b.remaining - a.remaining);
+
+        const sectionsHtml = [...nonZero, ...fullyUtilized].map((section, index) =>
+            this.#createSectionHtml(section, index, openCollapseIds)
+        );
+        if (fullyUtilized.length) {
+            sectionsHtml.splice(nonZero.length, 0, `
+                <div class="d-flex align-items-center mb-4">
+                    <h5 class="fw-bold mb-0 text-muted">Fully utilized</h5>
+                    <hr class="flex-grow-1 ms-4 opacity-10">
+                </div>
+            `);
+        }
+        if (this.#elements.accordion) this.#elements.accordion.innerHTML = sectionsHtml.join('');
 
         // Setup event listeners for section actions
         this.#setupBalanceButtons();
